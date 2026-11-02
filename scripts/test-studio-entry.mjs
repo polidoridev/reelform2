@@ -8,6 +8,7 @@ const browser = await chromium.launch({headless:true,channel:process.env.TEST_BR
 const base = process.env.TEST_BASE_URL || 'http://localhost:3012';
 const context = await browser.newContext({viewport:{width:1440,height:1000},reducedMotion:'reduce'});
 const page = await context.newPage();
+await context.route(`${base}/__test-media/alpine.mp4`, route => route.fulfill({ path: resolve("tests/fixtures/media/alpine.mp4"), contentType: "video/mp4" }));
 const submitted=[], errors=[], quoteBodies=[];
 let signedIn=false, uploads=0, sends=0, rejectQuote=true;
 page.on('pageerror', e=>errors.push(e.message));
@@ -34,7 +35,7 @@ await context.route(`${base}/api/**`, async route => {
     if(rejectQuote) {rejectQuote=false;return json({error:'Generation pricing changed. Refresh the quote and review the new credit cost before generating.'},409);}
     return json({token:'entry-job',requestId:'12345678-1234-1234-1234-123456789abc',status:'queued',balance:13770});
   }
-  if(path==='/api/jobs') return json({status:'completed',videoUrl:'/media/alpine.mp4',balance:13770});
+  if(path==='/api/jobs') return json({status:'completed',videoUrl:'/__test-media/alpine.mp4',balance:13770});
   return json({error:`Unexpected test API: ${path}`},501);
 });
 await context.route(`${base}/__entry-upload`,r=>r.fulfill({status:200,body:''}));
@@ -65,8 +66,8 @@ try {
   assert.equal(await primary().getAttribute('aria-checked'),'true');
   assert.equal(await page.locator('.chat-more-models').isDisabled(),false);
   // The main paid flow uses the real quote calculation and 720p even for Studio users.
-  await page.getByLabel('Upload original video',{exact:true}).setInputFiles(resolve('public/media/alpine.mp4'));
-  await page.getByLabel('Upload reference images',{exact:true}).setInputFiles(resolve('public/media/arrival.jpg'));
+  await page.getByLabel('Upload original video',{exact:true}).setInputFiles(resolve('tests/fixtures/media/alpine.mp4'));
+  await page.getByLabel('Upload reference images',{exact:true}).setInputFiles(resolve('tests/fixtures/media/arrival.jpg'));
   await page.getByText('1,230 credits',{exact:true}).waitFor();
   assert.equal(quoteBodies.at(-1).model,'genjutsu-motion');
   assert.equal(quoteBodies.at(-1).resolution,'720p');

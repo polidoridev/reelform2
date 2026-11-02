@@ -12,6 +12,7 @@ const base = process.env.TEST_BASE_URL || "http://localhost:3000";
 await mkdir("outputs", { recursive: true });
 const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, reducedMotion: "reduce" });
 const page = await context.newPage();
+await context.route(`${base}/__test-media/alpine.mp4`, route => route.fulfill({ path: resolve("tests/fixtures/media/alpine.mp4"), contentType: "video/mp4" }));
 let balance = 10000, uploadCount = 0, pollCount = 0, quoteCount = 0;
 let failSend = false, failedRecovery = false, quoteDelay = 0, failUpload = false;
 let alreadyCompleted = false, savedChat = null;
@@ -39,7 +40,7 @@ await context.route(`${base}/api/**`, async route => {
     if (failedRecovery) { failedRecovery = false; return json({ error: "Your quote expired" }, 400); }
     pollCount = 0;
     const payload = route.request().postDataJSON();
-    savedChat = { generation: { id: "test-generation-id", prompt: payload.prompt, model: payload.model, resolution: payload.resolution, trial: false, generateAudio: payload.generateAudio, duration: 5, createdAt: new Date().toISOString(), status: alreadyCompleted ? "completed" : "queued", result: alreadyCompleted ? "/media/alpine.mp4" : null, error: null, assets: [...(payload.videoToken ? [{ slot: "video", name: payload.videoName || "Original.mp4", type: "video/mp4", url: `${base}/__studio-test/video` }] : []), ...payload.imageTokens.map((_, i) => ({ slot: `image-${i+1}`, name: payload.imageNames?.[i] || "Reference.jpg", type: "image/jpeg", url: `${base}/__studio-test/image` }))] }, history: [], token: "test-job", clientId: payload.requestId };
+    savedChat = { generation: { id: "test-generation-id", prompt: payload.prompt, model: payload.model, resolution: payload.resolution, trial: false, generateAudio: payload.generateAudio, duration: 5, createdAt: new Date().toISOString(), status: alreadyCompleted ? "completed" : "queued", result: alreadyCompleted ? "/__test-media/alpine.mp4" : null, error: null, assets: [...(payload.videoToken ? [{ slot: "video", name: payload.videoName || "Original.mp4", type: "video/mp4", url: `${base}/__studio-test/video` }] : []), ...payload.imageTokens.map((_, i) => ({ slot: `image-${i+1}`, name: payload.imageNames?.[i] || "Reference.jpg", type: "image/jpeg", url: `${base}/__studio-test/image` }))] }, history: [], token: "test-job", clientId: payload.requestId };
     return json({ token: "test-job", requestId: "test-generation-id", status: alreadyCompleted ? "completed" : "queued", balance: balance - 240 });
   }
   if (path.startsWith("/api/generations/")) {
@@ -47,11 +48,11 @@ await context.route(`${base}/api/**`, async route => {
     if (!savedChat || (clientLookup && !path.endsWith(savedChat.clientId))) return json({error:"Chat not found"},404);
     return json(savedChat);
   }
-  if (path === "/api/jobs") return json(!alreadyCompleted && ++pollCount < 2 ? { status: "in_progress" } : { status: "completed", videoUrl: "/media/alpine.mp4", balance: balance - 240 });
+  if (path === "/api/jobs") return json(!alreadyCompleted && ++pollCount < 2 ? { status: "in_progress" } : { status: "completed", videoUrl: "/__test-media/alpine.mp4", balance: balance - 240 });
   // Block unexpected API requests rather than passing through to real services.
   return json({ error: `Unexpected test API ${path}` }, 501);
 });
-await context.route(`${base}/__studio-test/**`, route => route.request().url().endsWith("/video") ? route.fulfill({path:resolve("public/media/alpine.mp4"),contentType:"video/mp4"}) : route.request().url().endsWith("/image") ? route.fulfill({path:resolve("public/media/arrival.jpg"),contentType:"image/jpeg"}) : route.fulfill({ status: 200, body: "" }));
+await context.route(`${base}/__studio-test/**`, route => route.request().url().endsWith("/video") ? route.fulfill({path:resolve("tests/fixtures/media/alpine.mp4"),contentType:"video/mp4"}) : route.request().url().endsWith("/image") ? route.fulfill({path:resolve("tests/fixtures/media/arrival.jpg"),contentType:"image/jpeg"}) : route.fulfill({ status: 200, body: "" }));
 const send = page.getByRole("button", { name: "Send and generate video" });
 async function waitFor(predicate) { await page.waitForFunction(predicate, undefined, { timeout: 20000 }); }
 // The default model needs a reference photo; Seedance 2.5 Edit prices a video on its own.
@@ -60,7 +61,7 @@ async function chooseSeedance() {
   await page.getByRole("button", { name: /^Seedance 2.5 Edit Up to/ }).click();
 }
 async function readyVideo() {
-  await page.getByLabel("Upload original video", { exact: true }).setInputFiles(resolve("public/media/alpine.mp4"));
+  await page.getByLabel("Upload original video", { exact: true }).setInputFiles(resolve("tests/fixtures/media/alpine.mp4"));
   await page.getByText("240 credits", { exact: true }).waitFor();
   await page.getByLabel("Describe your video transformation").fill("Transform the mountains into a cinematic coastal landscape.");
   await page.getByRole("checkbox").check();
@@ -73,7 +74,7 @@ try {
   await chooseSeedance();
   assert(await page.getByLabel("Upload reference images", { exact: true }).isDisabled());
   await readyVideo();
-  await page.getByLabel("Upload reference images", { exact: true }).setInputFiles(resolve("public/media/arrival.jpg"));
+  await page.getByLabel("Upload reference images", { exact: true }).setInputFiles(resolve("tests/fixtures/media/arrival.jpg"));
   await waitFor(() => !document.querySelector('[aria-label="Send and generate video"]').disabled);
   const beforeSettings = uploadCount;
   await page.locator(".chat-more-models").click();
@@ -112,7 +113,7 @@ try {
   await page.getByRole("button", { name: "New video", exact: true }).click();
   await chooseSeedance();
   failUpload = true;
-  await page.getByLabel("Upload original video", { exact: true }).setInputFiles(resolve("public/media/alpine.mp4"));
+  await page.getByLabel("Upload original video", { exact: true }).setInputFiles(resolve("tests/fixtures/media/alpine.mp4"));
   await page.getByText("Upload temporarily unavailable", { exact: true }).waitFor();
   assert(await send.isDisabled());
   await page.getByRole("button", { name: /retry/i }).click();
@@ -140,7 +141,7 @@ try {
   await page.reload();
   await page.getByText("10 credits", { exact: true }).waitFor();
   await chooseSeedance();
-  await page.getByLabel("Upload original video", { exact: true }).setInputFiles(resolve("public/media/alpine.mp4"));
+  await page.getByLabel("Upload original video", { exact: true }).setInputFiles(resolve("tests/fixtures/media/alpine.mp4"));
   await page.getByText("240 credits", { exact: true }).waitFor();
   await page.getByLabel("Describe your video transformation").fill("Turn the mountains into a cinematic coastal landscape.");
   await page.getByRole("checkbox").check();

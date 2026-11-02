@@ -1,9 +1,8 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { ArrowRight, ArrowLeft, Check, Mail, LoaderCircle } from "lucide-react";
 import type { ApiResult } from "@/lib/commerce/types";
-import { useReducedMotion } from "motion/react";
 import Brand from "./brand";
 import "./accounts.css";
 export default function AuthScreen({
@@ -19,14 +18,6 @@ export default function AuthScreen({
   initialError?: string;
   returnTo?: string;
 }) {
-  const reduceMotion = useReducedMotion();
-  const art = useRef<HTMLVideoElement>(null);
-  // The motion preference is only known in the browser, so playback starts here
-  // rather than through an autoPlay attribute that would differ from the server HTML.
-  useEffect(() => {
-    if (reduceMotion === false) art.current?.play().catch(() => {});
-    else art.current?.pause();
-  }, [reduceMotion]);
   const [mode, setMode] = useState(initialMode),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(initialError),
@@ -104,15 +95,6 @@ export default function AuthScreen({
       </header>
       <main className="auth-layout">
         <div className="auth-art">
-          <video
-            ref={art}
-            src="/media/yacht.mp4"
-            poster="/media/yacht.jpg"
-            muted
-            loop
-            playsInline
-            aria-hidden="true"
-          />
           <div>
             <span>YOUR FOOTAGE. NEW POSSIBILITIES.</span>
             <h2>

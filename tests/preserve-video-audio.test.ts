@@ -10,7 +10,7 @@ import { prepareVideo } from "../lib/prepare-video";
 const max = 50 * 1024 * 1024;
 const open = (blob: Blob) => new Input({ source: new BlobSource(blob), formats: ALL_FORMATS });
 async function fixture(mov = false) {
-  const picture = new Blob([new Uint8Array(await readFile("public/media/arrival.mp4"))]);
+  const picture = new Blob([new Uint8Array(await readFile("tests/fixtures/media/arrival.mp4"))]);
   const input = open(picture);
   try {
     const track = (await input.getPrimaryVideoTrack())!;

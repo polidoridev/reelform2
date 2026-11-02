@@ -31,7 +31,7 @@ await context.route(`${base}/api/**`, async (route) => {
   const json = (data, status = 200) => route.fulfill({ status, json: data });
   if (path === `/api/videos/${id}`)
     return route.fulfill({
-      path: resolve("public/media/alpine.mp4"),
+      path: resolve("tests/fixtures/media/alpine.mp4"),
       contentType: "video/mp4",
     });
   if (path === "/api/instagram") {

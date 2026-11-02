@@ -26,7 +26,6 @@ import {
   Scissors,
 } from "lucide-react";
 import type { AccountData, ApiResult } from "@/lib/commerce/types";
-import { useReducedMotion } from "motion/react";
 import Brand from "./brand";
 import Link from "next/link";
 import AppSelect from "./app-select";
@@ -72,7 +71,6 @@ export default function Account({
 }: {
   initialTab?: string;
 }) {
-  const reduceMotion = useReducedMotion();
   const [tab, setTab] = useState(
       tabs.some((t) => t.id === initialTab) ? initialTab : "overview",
     ),
@@ -304,14 +302,6 @@ export default function Account({
                             Create something new <ArrowUpRight size={17} />
                           </a>
                         </div>
-                        <video
-                          src="/media/villa.mp4"
-                          poster="/media/villa.jpg"
-                          muted
-                          loop
-                          playsInline
-                          autoPlay={reduceMotion === false}
-                        />
                       </section>
                       <div className="account-stat-grid">
                         <button onClick={() => select("credits")}>

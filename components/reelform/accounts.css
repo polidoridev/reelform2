@@ -255,16 +255,6 @@
   position: relative;
   z-index: 1;
 }
-.account-welcome > video {
-  height: 340px;
-  width: 205px;
-  object-fit: cover;
-  transform: rotate(9deg) translateY(28px);
-  border: 6px solid var(--border);
-  border-radius: 17px;
-  margin-right: 3%;
-  box-shadow: 0 15px 30px #353e5720;
-}
 .account-stat-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1034,12 +1024,6 @@
   min-height: 650px;
   background: #161f3c;
 }
-.auth-art video {
-  position: absolute;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
 .auth-art:after {
   content: "";
   position: absolute;
@@ -1130,11 +1114,6 @@
   }
   .account-welcome {
     padding: 30px;
-  }
-  .account-welcome > video {
-    width: 170px;
-    height: 290px;
-    margin-right: 0;
   }
   .plan-grid {
     gap: 14px;
@@ -1256,12 +1235,6 @@
   }
   .account-welcome h2 {
     font-size: 33px;
-  }
-  .account-welcome > video {
-    width: 130px;
-    height: 240px;
-    margin-right: -48px;
-    opacity: 0.6;
   }
   .account-welcome p {
     max-width: 190px;

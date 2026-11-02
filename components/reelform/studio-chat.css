@@ -1556,7 +1556,6 @@
   }
 }
 
-.chat-preset-hint { margin: 12px 0; color: var(--chat-muted, var(--muted)); font-size: 13px; line-height: 1.6; }
 
 /* Secondary tools and the optional trial stay out of the main upload flow. */
 .chat-other-tools { margin: 10px 0 20px; }

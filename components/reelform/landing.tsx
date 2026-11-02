@@ -2,14 +2,12 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight, ArrowRight, AudioLines, Film, ImagePlus, Menu, Minus, Plus, Play, Replace, Scissors, Upload, WandSparkles, X } from "lucide-react";
+import { ArrowUpRight, ArrowRight, AudioLines, Film, ImagePlus, Menu, Minus, Plus, Replace, Scissors, Upload, WandSparkles, X } from "lucide-react";
 import Brand from "./brand";
-import { useCases } from "@/lib/use-cases";
 import { faqs } from "./faqs";
 import { CookieSettingsButton } from "./cookie-consent";
 import "./motion-home.css";
 
-const presets = useCases.filter(item => item.model === "genjutsu-motion" && item.sourceVideo);
 const faqSchema = {
   "@context": "https://schema.org", "@type": "FAQPage",
   mainEntity: faqs.map(([question, answer]) => ({ "@type": "Question", name: question, acceptedAnswer: { "@type": "Answer", text: answer } })),
@@ -23,8 +21,6 @@ const steps = [
 export default function Landing() {
   const [menu, setMenu] = useState(false);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
-  const [previewPlaying, setPreviewPlaying] = useState(false);
-  const [previewError, setPreviewError] = useState(false);
   return (
     <div className="motion-home">
       <a className="skip-link" href="#main">Skip to content</a>
@@ -33,7 +29,6 @@ export default function Landing() {
           <Brand />
           <nav id="home-navigation" className={menu ? "nav-links is-open" : "nav-links"} aria-label="Main navigation" onKeyDown={event => { if (event.key === "Escape") { setMenu(false); document.getElementById("home-menu-toggle")?.focus(); } }}>
             <a href="#how-it-works" onClick={() => setMenu(false)}>How it works</a>
-            <a href="#explore" onClick={() => setMenu(false)}>Motion presets</a>
             <Link prefetch={false} href="/pricing">Pricing</Link>
             <a href="#more-tools" onClick={() => setMenu(false)}>More tools</a>
             <Link prefetch={false} href="/account">My account</Link>
@@ -56,19 +51,6 @@ export default function Landing() {
               <a href="#how-it-works" className="text-link">How it works <ArrowRight size={17} /></a>
             </div>
           </div>
-          <figure className="motion-hero-film">
-            {previewPlaying ? <video controls autoPlay muted playsInline preload="metadata" poster="/media/presets/car-crew-swap.jpg" aria-label="Car crew motion-transfer source clip" onError={() => setPreviewError(true)}>
-              <source src="/media/presets/car-crew-swap.mp4" type="video/mp4" />
-              Your browser does not support video playback.
-            </video> : <button className="motion-preview-play" aria-label="Play the motion-transfer source clip" onClick={() => { setPreviewError(false); setPreviewPlaying(true); }}>
-              {/* Existing local media is served directly without an image service. */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/media/presets/car-crew-swap.jpg" width={1280} height={720} fetchPriority="high" alt="The car crew performance, ready to recast with your characters" />
-              <span aria-hidden="true"><Play size={24} fill="currentColor" /></span>
-            </button>}
-            {previewError && <p className="motion-preview-error" role="alert">The preview could not load. <button onClick={() => { setPreviewPlaying(false); setPreviewError(false); }}>Try again</button></p>}
-            <figcaption><span><Play size={14} /> A performance to make your own</span><Link prefetch={false} href="/studio?useCase=car-crew-swap">Use this source clip <ArrowUpRight size={15} /></Link></figcaption>
-          </figure>
         </section>
         <nav className="motion-quick-access" aria-label="Quick access">
           <span className="quick-access-label">Your creative workspace</span>
@@ -84,23 +66,6 @@ export default function Landing() {
           <ol className="motion-steps">
             {steps.map((step, i) => <li key={step.title}><div><span>{i + 1}</span><step.icon size={22} strokeWidth={1.6} /></div><h3>{step.title}</h3><p>{step.description}</p></li>)}
           </ol>
-        </section>
-        <section className="motion-presets" id="explore" aria-labelledby="preset-heading">
-          <div className="motion-section-heading">
-            <h2 id="preset-heading">Need a starting clip?</h2>
-            <p>Pick a motion preset, then add your reference photos. These are source clips for you to recast.</p>
-          </div>
-          <div className="motion-preset-grid">
-            {presets.map(item => <article key={item.id}>
-              <Link prefetch={false} href={`/studio?useCase=${item.id}`} className="motion-preset-image" aria-label={`Use ${item.shortLabel} preset`}>
-                {/* Local preset posters retain their source framing without a remote image service. */}
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={item.poster} alt={`${item.shortLabel} source video`} width={item.posterWidth ?? 1280} height={item.posterHeight ?? 720} loading="lazy" />
-              </Link>
-              <div className="motion-preset-info"><h3>{item.shortLabel}</h3><span>{item.referenceCount} reference photos · Source clip</span></div>
-              <Link prefetch={false} href={`/studio?useCase=${item.id}`} className="text-link">Use preset <ArrowUpRight size={16} /></Link>
-            </article>)}
-          </div>
         </section>
         <section className="motion-other-tools" id="more-tools" aria-labelledby="tools-heading">
           <div className="motion-section-heading"><h2 id="tools-heading">More ways to work with video.</h2><p>Looking for something beyond motion transfer? Start here.</p></div>

@@ -66,7 +66,7 @@ try {
   const owner = await user(),
     other = await user();
   const anonymous = new Map<string, string>();
-  const video = readFileSync("public/media/alpine.mp4");
+  const video = readFileSync("tests/fixtures/media/alpine.mp4");
   assert.equal(
     (
       await call("/api/community/upload", anonymous, "POST", {

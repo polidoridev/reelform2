@@ -49,7 +49,7 @@ Supabase migrations are in `supabase/migrations`. All `rf_` tables use RLS. Brow
 
 `POST /api/cron/maintenance` accepts `Authorization: Bearer CRON_SECRET` and processes bounded batches of jobs, paid invoices, pending payments, auto-reloads, and opted-in marketing. Run it every minute for prompt job reconciliation; email journeys are deduplicated. Customer polling also updates active jobs. It is **not scheduled while the site is private**. Unknown provider submissions without a tracking ID and unknown payment outcomes require review; never blindly resubmit them.
 
-Provider URLs are stored with generation history; this is not permanent video storage. Users should download finished videos promptly. Studio input: MP4, MOV, M4V, or WebM, 4–30 seconds up to 1 GB, with up to four JPEG/PNG/WebP references of 10 MB each. Available quality (480p, 720p, or 1080p), duration, references, and sound depend on the selected model. Demo media provenance is recorded in `public/media/provenance.json`.
+Provider URLs are stored with generation history; this is not permanent video storage. Users should download finished videos promptly. Studio input: MP4, MOV, M4V, or WebM, 4–30 seconds up to 1 GB, with up to four JPEG/PNG/WebP references of 10 MB each. Available quality (480p, 720p, or 1080p), duration, references, and sound depend on the selected model. Test media lives in `tests/fixtures/media/` and is not served by the website. Its provenance is recorded alongside the fixtures.
 
 See [launch setup](docs/LAUNCH.md), [pricing economics](docs/PRICING.md), and `.env.example`. Checkout and marketing remain disabled until their required production connections are ready.
 

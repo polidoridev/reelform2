@@ -8,11 +8,12 @@ const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright')
 const ffmpeg = (await import('ffmpeg-static')).default;
 const directory = await mkdtemp(`${tmpdir()}/reelform-trial-ui-`);
 const fixture = `${directory}/clip.mp4`;
-const trimmed = spawnSync(ffmpeg,['-v','error','-i',resolve('public/media/alpine.mp4'),'-t','5','-an','-c:v','libx264','-preset','ultrafast',fixture]);
+const trimmed = spawnSync(ffmpeg,['-v','error','-i',resolve('tests/fixtures/media/alpine.mp4'),'-t','5','-an','-c:v','libx264','-preset','ultrafast',fixture]);
 assert.equal(trimmed.status,0,trimmed.stderr?.toString());
 const browser = await chromium.launch({headless:true, ...(process.env.TEST_BROWSER_CHANNEL ? {channel:process.env.TEST_BROWSER_CHANNEL} : {})});
 const context = await browser.newContext({viewport:{width:1440,height:1000},reducedMotion:'reduce'});
 const page=await context.newPage();
+await context.route(`${base}/__test-media/alpine.mp4`, route => route.fulfill({ path: resolve("tests/fixtures/media/alpine.mp4"), contentType: "video/mp4" }));
 const base=process.env.TEST_APP_URL || 'http://localhost:5173';
 let savedGeneration = null;
 let state='available', attemptsRemaining=3, fail=true, sends=0;
@@ -38,7 +39,7 @@ await context.route(`${base}/api/**`,async route=>{
  if(path.startsWith('/api/generations/')) return json({generation:savedGeneration,history:[],token:`job-${sends}`});
  if(path==='/api/jobs') {
    if(fail){state='available';attemptsRemaining=2;return json({status:'failed',error:'This attempt failed. Try again.',balance:0});}
-   state='completed';attemptsRemaining=0;savedGeneration.status='completed';savedGeneration.result='/media/alpine.mp4';return json({status:'completed',videoUrl:'/media/alpine.mp4',balance:0});
+   state='completed';attemptsRemaining=0;savedGeneration.status='completed';savedGeneration.result='/__test-media/alpine.mp4';return json({status:'completed',videoUrl:'/__test-media/alpine.mp4',balance:0});
  }
  if(path==='/api/library') return json({items:[]});
  return json({error:`Unexpected test API: ${path}`},501);

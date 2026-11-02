@@ -446,9 +446,7 @@ export default function Studio({ cinema = false, cinemaInitialStep = "Scene" }: 
                   </button>
                 )}
                 <span className="chat-attachment-hint">
-                  {s.selectedPreset?.referenceCount
-                    ? `Video and ${s.selectedPreset.referenceCount} references required`
-                    : videoOptional
+                  {videoOptional
                     ? "Video and photos optional"
                     : s.selectedModel.minImages
                       ? `Video and ${s.selectedModel.minImages} reference required`
@@ -481,9 +479,6 @@ export default function Studio({ cinema = false, cinemaInitialStep = "Scene" }: 
                   onDelete={(id) => void s.deleteFromLibrary(id)}
                   onClose={() => setLibraryOpen(false)}
                 />
-              )}
-              {s.selectedPreset?.referenceHint && (
-                <p className="chat-preset-hint">{s.selectedPreset.referenceHint}</p>
               )}
               {(s.video || s.images.length > 0) && (
                 <div className="chat-attachment-previews">
@@ -942,8 +937,8 @@ export default function Studio({ cinema = false, cinemaInitialStep = "Scene" }: 
           </div>
         )}
         {!cinema && <div className="chat-sidebar-ideas">
-          <span>{s.trialMode ? "FREE EDIT IDEAS" : "MOTION PRESETS"}</span>
-          {(s.trialMode ? TRIAL_PROMPTS : useCases.filter(item => item.model === "genjutsu-motion" && item.sourceVideo)).map((scene) => (
+          <span>{s.trialMode ? "FREE EDIT IDEAS" : "MOTION IDEAS"}</span>
+          {(s.trialMode ? TRIAL_PROMPTS : useCases.filter(item => item.model === "genjutsu-motion")).map((scene) => (
             <button
               key={scene.id}
               disabled={s.busy}

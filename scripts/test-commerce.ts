@@ -265,7 +265,7 @@ try {
   console.log(
     "PASS cost quote includes input and output durations and rejects out-of-bounds clips",
   );
-  const bytes = readFileSync("public/media/yacht.mp4");
+  const bytes = readFileSync("tests/fixtures/media/yacht.mp4");
   const original = globalThis.fetch;
   globalThis.fetch = async (_url, init) => {
     const match = new Headers(init?.headers)

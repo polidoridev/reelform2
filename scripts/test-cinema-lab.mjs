@@ -10,6 +10,7 @@ const browser = await chromium.launch({ headless: true, channel: process.env.TES
 const base = process.env.TEST_BASE_URL || "http://127.0.0.1:3016";
 const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, reducedMotion: "reduce" });
 const page = await context.newPage();
+await context.route(`${base}/__test-media/alpine.mp4`, route => route.fulfill({ path: resolve("tests/fixtures/media/alpine.mp4"), contentType: "video/mp4" }));
 const errors = [], submissions = [], quotes = new Map();
 let uploads = 0, signedIn = true;
 const generationId = "12345678-1234-1234-1234-123456789abc";
@@ -37,9 +38,9 @@ await context.route(`${base}/api/**`, async route => {
   }
   if (path === `/api/generations/${generationId}`) {
     const saved = submissions.at(-1);
-    return json({ generation: { id: generationId, prompt: saved.prompt, model: saved.model, resolution: saved.resolution, generateAudio: saved.generateAudio, duration: saved.request.duration, aspectRatio: saved.request.aspect_ratio, trial: false, createdAt: new Date().toISOString(), status: "completed", result: "/media/alpine.mp4", assets: [] }, history: [], token: "test-job" });
+    return json({ generation: { id: generationId, prompt: saved.prompt, model: saved.model, resolution: saved.resolution, generateAudio: saved.generateAudio, duration: saved.request.duration, aspectRatio: saved.request.aspect_ratio, trial: false, createdAt: new Date().toISOString(), status: "completed", result: "/__test-media/alpine.mp4", assets: [] }, history: [], token: "test-job" });
   }
-  if (path === "/api/jobs") return json({ status: "completed", videoUrl: "/media/alpine.mp4", balance: 9000 });
+  if (path === "/api/jobs") return json({ status: "completed", videoUrl: "/__test-media/alpine.mp4", balance: 9000 });
   return json({ error: `Unexpected test API ${path}` }, 501);
 });
 await context.route(`${base}/__cinema-upload`, route => route.fulfill({ status: 200, body: "" }));
@@ -111,7 +112,7 @@ try {
   await option("Video length", "8 seconds");
   await option("Output quality", "720p HD");
   await option("Sound", "Generate audio");
-  await page.getByLabel("Upload reference images", { exact: true }).setInputFiles(resolve("public/media/arrival.jpg"));
+  await page.getByLabel("Upload reference images", { exact: true }).setInputFiles(resolve("tests/fixtures/media/arrival.jpg"));
   await page.getByRole("button", { name: "Review shot", exact: true }).click();
   assert.equal(await page.getByRole("combobox", { name: "CinemaLab model" }).isVisible(), false);
   await prompt.fill((await prompt.inputValue()) + "\nUse the person in @image1.");

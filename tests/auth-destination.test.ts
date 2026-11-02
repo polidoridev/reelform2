@@ -24,7 +24,7 @@ test("saved chats survive sign-in without accepting arbitrary redirects", () => 
 });
 
 test("known motion presets and the explicit free trial survive sign-in", () => {
-  for (const path of ["/studio?useCase=duo-character-swap", "/studio?useCase=product-swap", "/studio?trial=1"]) {
+  for (const path of ["/studio?useCase=character-remix", "/studio?useCase=product-swap", "/studio?trial=1"]) {
     assert.equal(authDestination(path), path);
     assert.equal(authDestination(`${path}&next=https://example.com`), "/account");
   }

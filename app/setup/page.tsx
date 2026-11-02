@@ -7,8 +7,7 @@ export default function Setup() {
       <Brand />
       <h1>Connect your generation engine.</h1>
       <p>
-        Reelform uses Higgsfield to transform your videos. The landing-page
-        examples are ready to explore. To generate new transformations, the site
+        Reelform uses Higgsfield to transform your videos. To generate new transformations, the site
         owner needs to connect a Higgsfield API account.
       </p>
       <h2>Get your API credentials</h2>

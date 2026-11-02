@@ -10,6 +10,7 @@ const browser = await chromium.launch({ headless: true, channel: process.env.TES
 const base = process.env.TEST_BASE_URL || "http://localhost:3012";
 const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, reducedMotion: "reduce" });
 const page = await context.newPage();
+await context.route(`${base}/__test-media/alpine.mp4`, route => route.fulfill({ path: resolve("tests/fixtures/media/alpine.mp4"), contentType: "video/mp4" }));
 const errors = [], submissions = [], quotes = new Map();
 let uploads = 0;
 page.on("pageerror", error => errors.push(error.message));
@@ -40,7 +41,7 @@ await context.route(`${base}/api/**`, async route => {
     submissions.push({ ...p, request, endpoint: modelEndpoint(model, { hasVideo: !!p.videoToken, imageCount: p.imageTokens.length }) });
     return json({ token: "test-job", requestId: "test-request", status: "queued", balance: 9000 });
   }
-  if (path === "/api/jobs") return json({ status: "completed", videoUrl: "/media/alpine.mp4", balance: 9000 });
+  if (path === "/api/jobs") return json({ status: "completed", videoUrl: "/__test-media/alpine.mp4", balance: 9000 });
   return json({ error: `Unexpected test API ${path}` }, 501);
 });
 await context.route(`${base}/__wan-upload`, route => route.fulfill({ status: 200, body: "" }));
@@ -80,8 +81,8 @@ try {
   assert.equal(submissions[0].request.generate_audio, true);
   await page.getByRole("button", { name: "New video", exact: true }).click();
   await choose("Wan 3.0 Prime Create");
-  await page.getByLabel("Upload original video", { exact: true }).setInputFiles(resolve("public/media/alpine.mp4"));
-  await page.getByLabel("Upload reference images", { exact: true }).setInputFiles(resolve("public/media/arrival.jpg"));
+  await page.getByLabel("Upload original video", { exact: true }).setInputFiles(resolve("tests/fixtures/media/alpine.mp4"));
+  await page.getByLabel("Upload reference images", { exact: true }).setInputFiles(resolve("tests/fixtures/media/arrival.jpg"));
   await page.getByLabel("Describe your video transformation").fill("Create a new scene inspired by @video with the person in @image1.");
   await page.getByRole("checkbox").check();
   await page.waitForFunction(() => !document.querySelector('[aria-label="Send and generate video"]').disabled);

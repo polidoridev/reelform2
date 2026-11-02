@@ -55,8 +55,4 @@ export const faqs = [
     "What powers the transformations?",
     "Video generation is powered by Higgsfield. Reelform sends your footage, references, and prompt to the selected video model, then brings the completed result back to the studio.",
   ],
-  [
-    "Are the examples real transformations?",
-    "The homepage shows source clips you can use with the motion presets. They are starting footage, not generated results or before-and-after demonstrations. Add your own reference photos in the studio to recast them.",
-  ],
 ];

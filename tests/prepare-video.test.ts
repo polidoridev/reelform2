@@ -6,7 +6,7 @@ import { prepareVideo } from "../lib/prepare-video";
 import { inspectVideo } from "../lib/commerce/media";
 
 test("real MOV footage is remuxed to an MP4 with duration and dimensions preserved", async () => {
-  const source = new Blob([new Uint8Array(await readFile("public/media/arrival.mp4"))]);
+  const source = new Blob([new Uint8Array(await readFile("tests/fixtures/media/arrival.mp4"))]);
   const original = new Input({ source: new BlobSource(source), formats: ALL_FORMATS });
   const target = new BufferTarget();
   const output = new Output({ format: new MovOutputFormat(), target });

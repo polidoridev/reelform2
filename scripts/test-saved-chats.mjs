@@ -9,10 +9,11 @@ const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'playwright');
 const base=process.env.TEST_APP_URL||'http://localhost:5173';
 const ffmpeg=(await import('ffmpeg-static')).default;
 const dir=await mkdtemp(`${tmpdir()}/reelform-saved-chat-`),clip=`${dir}/original.mp4`;
-assert.equal(spawnSync(ffmpeg,['-v','error','-i',resolve('public/media/alpine.mp4'),'-t','5','-an','-c:v','libx264','-preset','ultrafast',clip]).status,0);
+assert.equal(spawnSync(ffmpeg,['-v','error','-i',resolve('tests/fixtures/media/alpine.mp4'),'-t','5','-an','-c:v','libx264','-preset','ultrafast',clip]).status,0);
 const browser=await chromium.launch({headless:true,channel:'chrome'});
 const context=await browser.newContext({viewport:{width:1440,height:1000},reducedMotion:'reduce'});
 const page=await context.newPage();
+await context.route(`${base}/__test-media/alpine.mp4`, route => route.fulfill({ path: resolve("tests/fixtures/media/alpine.mp4"), contentType: "video/mp4" }));
 const owner=randomUUID(),jobs=new Map(),submissions=[],errors=[];
 let complete=false, disconnect=false;
 page.on('pageerror',error=>errors.push(error.message));
@@ -35,10 +36,10 @@ await context.route(`${base}/api/**`,async route=>{
  if(path==='/api/jobs'){
   const j=jobs.get(url.searchParams.get('token'));
   if(!j)return json({error:'Missing job'},404);
-  if(complete){j.status='completed';j.result='/media/alpine.mp4';}
+  if(complete){j.status='completed';j.result='/__test-media/alpine.mp4';}
   return json({status:j.status,videoUrl:j.result,balance:10000});
  }
- if(path.match(/^\/api\/generations\/[^/]+\/inputs\//))return route.fulfill({path:path.endsWith('/video')?clip:resolve('public/media/arrival.jpg'),contentType:path.endsWith('/video')?'video/mp4':'image/jpeg'});
+ if(path.match(/^\/api\/generations\/[^/]+\/inputs\//))return route.fulfill({path:path.endsWith('/video')?clip:resolve('tests/fixtures/media/arrival.jpg'),contentType:path.endsWith('/video')?'video/mp4':'image/jpeg'});
  if(path.startsWith('/api/generations/')){
   const id=path.split('/').at(-1);
   const j=url.searchParams.get('lookup')==='client'?[...jobs.values()].find(j=>j.clientId===id):jobs.get(id);
@@ -65,7 +66,7 @@ try{
  await page.getByText('10,000 credits',{exact:true}).waitFor();
  await page.locator('.chat-more-models').click();await page.getByRole('button',{name:/^Seedance 2.5 Edit Up to/}).click();
  await page.getByLabel('Upload original video',{exact:true}).setInputFiles(clip);
- await page.getByLabel('Upload reference images',{exact:true}).setInputFiles([resolve('public/media/arrival.jpg'),resolve('public/media/escape.jpg')]);
+ await page.getByLabel('Upload reference images',{exact:true}).setInputFiles([resolve('tests/fixtures/media/arrival.jpg'),resolve('tests/fixtures/media/escape.jpg')]);
  await prompt.fill(text);await page.getByRole('checkbox').check();await waitReady();await send.click();
  await page.waitForURL(/generation=/);
  assert.equal(await prompt.inputValue(),text,'sending must keep the composer prompt');

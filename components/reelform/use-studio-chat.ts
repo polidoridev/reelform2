@@ -19,7 +19,6 @@ import {
 import { videoEntitlements, validateVideoEntitlements, type PlanAccount } from "@/lib/commerce/entitlements";
 import { TRIAL_MODEL, TRIAL_RESOLUTION, TRIAL_PROMPTS, validateTrialSettings, type TrialStatus } from "@/lib/commerce/trial";
 import { type GenerationChat, type SavedGeneration } from "@/lib/commerce/generation-chat";
-import { scenes } from "@/lib/scenes";
 import { authDestination } from "@/lib/auth-destination";
 import { useCases, type UseCase } from "@/lib/use-cases";
 import { editDuration, MAX_EDITABLE_SECONDS, type Edit } from "@/lib/video-edit";
@@ -193,7 +192,6 @@ export function useStudioChat(cinema = false) {
   const restoreTarget = useRef<{ id: string; lookup: boolean } | null>(null);
   const restoringSavedChat = useRef(false);
   const [video, setVideo] = useState<Video | null>(null);
-  const [selectedPreset, setSelectedPreset] = useState<UseCase | null>(null);
   const [images, setImages] = useState<Media[]>([]);
   const motionPrompt = useCases.find(item => item.id === "character-remix")!.prompt;
   const [prompt, setPrompt] = useState(cinema ? "" : motionPrompt);
@@ -275,10 +273,7 @@ export function useStudioChat(cinema = false) {
   ]);
   const currentQuote = quote?.key === quoteKey ? quote : null;
   // Only flag mentions once there is something to send, so presets can be picked first.
-  const presetReferenceError = selectedPreset?.referenceCount && images.length < selectedPreset.referenceCount
-    ? `Add ${selectedPreset.referenceCount} reference photos for ${selectedPreset.shortLabel}. Photos are numbered in the order you add them.`
-    : "";
-  const promptError = presetReferenceError || (video || creating ? referenceProblem(prompt, images.length, !!video) ?? "" : "");
+  const promptError = (video || creating ? referenceProblem(prompt, images.length, !!video) ?? "" : "");
   const modelError = (() => {
     if (!video && !creating) return "";
     const duration = video ? video.duration ?? 4 : seconds;
@@ -425,13 +420,7 @@ export function useStudioChat(cinema = false) {
       });
     const query = new URLSearchParams(location.search);
     const generationId = query.get("generation") || query.get("request");
-    const explicitStart = !!(query.get("edit") || query.get("scene") || query.get("useCase") || query.get("trial"));
-    const scene = scenes.find(
-      (s) => s.id === new URLSearchParams(location.search).get("scene"),
-    );
-    // URL presets initialize browser-only state once after hydration.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (!generationId && scene) setPrompt(scene.prompt);
+    const explicitStart = !!(query.get("edit") || query.get("useCase") || query.get("trial"));
     // Opened from My creations: load that saved video into the editor.
     const editId = new URLSearchParams(location.search).get("edit");
     if (editId && /^[0-9a-f-]{36}$/i.test(editId)) {
@@ -447,6 +436,8 @@ export function useStudioChat(cinema = false) {
       void choosePreset(preset);
     }
     if (generationId) {
+      // Restore browser-only saved state once after hydration.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       void restoreGeneration(generationId, !query.get("generation"));
     } else if (!explicitStart) try {
       const saved = JSON.parse(
@@ -751,42 +742,20 @@ export function useStudioChat(cinema = false) {
     URL.revokeObjectURL(item.url);
     assets.current.delete(item.url);
   }
-  async function choosePreset(preset: UseCase) {
+  function choosePreset(preset: UseCase) {
     if (trialMode && preset.model !== TRIAL_MODEL) {
       setError("This preset requires a paid plan. Try one of the free transformation ideas below.");
       return;
     }
     if (busy || submitLock.current) return;
-    const sequence = ++selection.current;
+    ++selection.current;
     setPrompt(preset.prompt);
     setModel(preset.model);
     setResolution(preset.model.startsWith("genjutsu-") ? "720p" : null);
     setAudio(false);
-    setSelectedPreset(null);
     setError("");
-    setInspecting(!!preset.sourceVideo);
-    if (!preset.sourceVideo) return;
-    // Clear the old clip so a failed download cannot submit the preset with it.
-    setVideo((previous) => {
-      if (previous) release(previous);
-      return null;
-    });
-    setQuote(null);
-    setQuoteError("");
-    try {
-      const response = await fetch(preset.sourceVideo);
-      if (!response.ok) throw new Error("Couldn’t load this preset’s video. Select the preset again to retry.");
-      const blob = await response.blob();
-      if (!mounted.current || sequence !== selection.current) return;
-      const loaded = await chooseVideo(new File([blob], `${preset.shortLabel}.mp4`, { type: "video/mp4" }), undefined, sequence);
-      if (loaded && mounted.current && sequence === selection.current) setSelectedPreset(preset);
-    } catch (e) {
-      if (mounted.current && sequence === selection.current) setError((e as Error).message);
-    } finally {
-      if (mounted.current && sequence === selection.current) setInspecting(false);
-    }
   }
-  async function chooseVideo(file?: File, libraryId?: string, presetSequence?: number) {
+  async function chooseVideo(file?: File, libraryId?: string) {
     if (!file || busy || submitLock.current) return;
     setError("");
     const contentType = videoContentType(file);
@@ -798,8 +767,7 @@ export function useStudioChat(cinema = false) {
       setError(`Choose a video up to ${MAX_VIDEO_SIZE_LABEL}.`);
       return;
     }
-    const sequence = presetSequence ?? ++selection.current;
-    setSelectedPreset(null);
+    const sequence = ++selection.current;
     setInspecting(true);
     const item = media(file);
     const duration = await probeDuration(item.url);
@@ -893,7 +861,6 @@ export function useStudioChat(cinema = false) {
     setError("");
   }
   function removeVideo() {
-    setSelectedPreset(null);
     selection.current++;
     setInspecting(false);
     if (video) release(video);
@@ -949,7 +916,7 @@ export function useStudioChat(cinema = false) {
     uploadedImages.current.delete(item.file);
     release(item);
     setImages((previous) => previous.filter((image) => image !== item));
-    if (index >= 0 && !selectedPreset) setPrompt((text) => renumberAfterRemoval(text, index + 1));
+    if (index >= 0) setPrompt((text) => renumberAfterRemoval(text, index + 1));
   }
   function changeModel(value: string, quality?: string) {
     if (trialMode && value !== TRIAL_MODEL) {
@@ -1159,7 +1126,6 @@ export function useStudioChat(cinema = false) {
     saveSession(ACTIVE_JOB, null);
   }
   function clearChat() {
-    setSelectedPreset(null);
     setRestoreError("");
     selection.current++;
     assets.current.forEach((url) => URL.revokeObjectURL(url));
@@ -1245,20 +1211,19 @@ export function useStudioChat(cinema = false) {
     restoreError,
     signInHref: `/login?next=${encodeURIComponent(chatDestination)}`,
     retryRestore: () => { if (restoreTarget.current) void restoreGeneration(restoreTarget.current.id, restoreTarget.current.lookup); },
-    selectedPreset,
     choosePreset,
     trial,
     trialMode,
     usePaidSettings: () => {
       if (busy || submitLock.current) return;
-      setTrialMode(false); setSelectedPreset(null); setModel(DEFAULT_VIDEO_MODEL); setPrompt(motionPrompt);
+      setTrialMode(false); setModel(DEFAULT_VIDEO_MODEL); setPrompt(motionPrompt);
       setQuote(null); setResolution("720p"); setAudio(false); setError("");
       window.history.replaceState(window.history.state, "", basePath);
       setChatDestination(basePath);
     },
     startFreeTrial: () => {
       if (busy || submitLock.current || trial?.state !== "available") return;
-      setTrialMode(true); setSelectedPreset(null); setModel(TRIAL_MODEL); setResolution(TRIAL_RESOLUTION);
+      setTrialMode(true); setModel(TRIAL_MODEL); setResolution(TRIAL_RESOLUTION);
       setAudio(false); setPrompt(TRIAL_PROMPTS[0].prompt); setQuote(null); setError("");
       window.history.replaceState(window.history.state, "", "/studio?trial=1");
       setChatDestination("/studio?trial=1");
