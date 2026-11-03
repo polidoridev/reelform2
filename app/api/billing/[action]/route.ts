@@ -30,7 +30,10 @@ export async function POST(
       const sessionId = z.string().regex(/^cs_[a-zA-Z0-9_]+$/).max(255).parse(body.sessionId);
       return noStore(await reconcileCheckout(account, sessionId));
     }
-    requireBilling();
+    // Existing customers must still be able to cancel or manage billing
+    // while new checkout is disabled or webhook setup is unavailable.
+    if (!["cancel-renewal", "cancel-change", "portal"].includes(action))
+      requireBilling();
     const api = stripe();
     if (
       account.billing_hold &&

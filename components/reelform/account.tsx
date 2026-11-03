@@ -421,6 +421,38 @@ export default function Account({
                           </button>
                         </div>
                       </section>
+                      {["active", "trialing", "past_due", "unpaid", "paused"].includes(a.subscription_status) && (
+                        <section className="account-card">
+                          <h2>
+                            {a.cancel_at_period_end
+                              ? "Subscription cancellation scheduled"
+                              : "Cancel subscription"}
+                          </h2>
+                          <p>
+                            {a.cancel_at_period_end
+                              ? "Your subscription will not renew. You can resume automatic renewal before it ends."
+                              : `Cancel automatic renewal.${a.paid_until && new Date(a.paid_until).getTime() > Date.now() ? ` Your paid access remains until ${date(a.paid_until)}.` : ""} Purchased credits remain available until their expiry. Auto-reload will turn off. Any scheduled plan change will be removed.`}
+                          </p>
+                          <button
+                            className="account-secondary"
+                            disabled={!!busy}
+                            onClick={() =>
+                              action("renewal", () =>
+                                call(
+                                  a.cancel_at_period_end
+                                    ? "/api/billing/resume-renewal"
+                                    : "/api/billing/cancel-renewal",
+                                  {},
+                                ),
+                              )
+                            }
+                          >
+                            {a.cancel_at_period_end
+                              ? "Resume automatic renewal"
+                              : "Cancel subscription"}
+                          </button>
+                        </section>
+                      )}
                       <section className="account-card">
                         <div className="card-heading">
                           <h2>Payment method</h2>
@@ -525,38 +557,6 @@ export default function Account({
                             }
                           >
                             Cancel scheduled change
-                          </button>
-                        </section>
-                      )}
-                      {a.subscription_status === "active" && (
-                        <section className="account-card">
-                          <h2>
-                            {a.cancel_at_period_end
-                              ? "Keep your next chapter open."
-                              : "Your subscription, your call."}
-                          </h2>
-                          <p>
-                            {a.cancel_at_period_end
-                              ? "Resume automatic renewal to keep your monthly credits coming."
-                              : `Cancel renewal and keep your current access until ${date(a.paid_until)}. Purchased credits remain available. Auto-reload will turn off. Any scheduled plan change will be removed.`}
-                          </p>
-                          <button
-                            className="account-secondary"
-                            disabled={!!busy}
-                            onClick={() =>
-                              action("renewal", () =>
-                                call(
-                                  a.cancel_at_period_end
-                                    ? "/api/billing/resume-renewal"
-                                    : "/api/billing/cancel-renewal",
-                                  {},
-                                ),
-                              )
-                            }
-                          >
-                            {a.cancel_at_period_end
-                              ? "Resume automatic renewal"
-                              : "Cancel renewal"}
                           </button>
                         </section>
                       )}
