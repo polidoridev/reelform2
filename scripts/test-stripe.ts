@@ -8,7 +8,6 @@ import {
   reconcileCheckout,
   fulfillInvoice,
   fulfillPayment,
-  maybeReload,
   balances,
   reconcileSubscriptionCheckout,
 } from "../lib/commerce/billing";
@@ -247,43 +246,6 @@ try {
   await Promise.all([fulfillPayment(pi), fulfillPayment(pi)]);
   assert.equal((await balances(userId)).total, 2900);
   console.log("PASS paid test credit pack is credited exactly once");
-  await ok(
-    db.from("rf_credit_grants").update({ remaining: 0 }).eq("user_id", userId),
-  );
-  await ok(
-    db
-      .from("rf_accounts")
-      .update({
-        auto_reload_enabled: true,
-        auto_reload_cap_cents: 1000,
-        auto_reload_consent_at: new Date().toISOString(),
-      })
-      .eq("user_id", userId),
-  );
-  const a = await ok(
-    db.from("rf_accounts").select("*").eq("user_id", userId).single(),
-  );
-  const reloadResults = await Promise.all([maybeReload(a), maybeReload(a)]);
-  console.log({
-    reloadResults,
-    status: a.subscription_status,
-    paidUntil: a.paid_until,
-    enabled: a.auto_reload_enabled,
-    hasSubscription: !!a.stripe_subscription_id,
-  });
-  assert.equal((await balances(userId)).total, 900);
-  const paid = await ok(
-    db
-      .from("rf_orders")
-      .select("id")
-      .eq("user_id", userId)
-      .eq("kind", "auto_reload")
-      .eq("status", "paid"),
-  );
-  assert.equal(paid.length, 1);
-  console.log(
-    "PASS concurrent automatic reload creates one sandbox charge and one credit grant",
-  );
   const checkoutArgs = {
     p_user: userId,
     p_plan: "starter",

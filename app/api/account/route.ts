@@ -15,7 +15,7 @@ import { balances, reconcileSubscriptionCheckout } from "@/lib/commerce/billing"
 import { refreshJob } from "@/lib/commerce/jobs";
 import { removeUserLibrary } from "@/lib/commerce/upload-library";
 import { pendingPlan } from "@/lib/commerce/subscriptions";
-import { stripe, billingEnabled } from "@/lib/commerce/stripe";
+import { stripe } from "@/lib/commerce/stripe";
 // Finishing a video (color matching, then saving) continues after the response.
 export const maxDuration = 300;
 export async function GET(request: Request) {
@@ -144,7 +144,7 @@ export async function GET(request: Request) {
       pendingChange,
       billingError,
       isAdmin: isReelformAdmin(user),
-      billingReady: billingEnabled(),
+      billingReady: false,
       testMode: process.env.STRIPE_SECRET_KEY?.startsWith("sk_test_") || false,
     });
   } catch (error) {

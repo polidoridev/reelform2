@@ -28,14 +28,12 @@ import {
 import type { AccountData, ApiResult } from "@/lib/commerce/types";
 import Brand from "./brand";
 import Link from "next/link";
-import AppSelect from "./app-select";
-import { PlanCards } from "./pricing";
-import { CUSTOM_TOPUP, PLANS, TOPUPS, money, quoteTopupCredits } from "@/lib/commerce/pricing";
+import { PLANS, money } from "@/lib/commerce/pricing";
 import "./accounts.css";
 const tabs = [
   { id: "overview", label: "Overview", icon: UserRound },
   { id: "billing", label: "Subscription & billing", icon: WalletCards },
-  { id: "credits", label: "Credits & auto-reload", icon: Sparkles },
+  { id: "credits", label: "Credits", icon: Sparkles },
   { id: "usage", label: "Usage history", icon: History },
   { id: "creations", label: "My creations", icon: Film },
   { id: "instagram", label: "Instagram", icon: Instagram },
@@ -79,13 +77,7 @@ export default function Account({
     [error, setError] = useState(""),
     [notice, setNotice] = useState(""),
     [busy, setBusy] = useState("");
-  const [reloadEnabled, setReloadEnabled] = useState(false),
-    [pack, setPack] = useState("small"),
-    [threshold, setThreshold] = useState(200),
-    [cap, setCap] = useState(30),
-    [consent, setConsent] = useState(false),
-    [deleting, setDeleting] = useState(false);
-  const [topupCredits, setTopupCredits] = useState<number>(TOPUPS[1].credits);
+  const [deleting, setDeleting] = useState(false);
   useEffect(() => {
     let stopped = false;
     const query = new URLSearchParams(window.location.search);
@@ -127,10 +119,6 @@ export default function Account({
       const d = (await r.json()) as AccountData & ApiResult;
       if (!r.ok) throw new Error(d.error);
       setData(d);
-      setReloadEnabled(d.account.auto_reload_enabled);
-      setPack(d.account.auto_reload_pack);
-      setThreshold(d.account.auto_reload_threshold);
-      setCap(d.account.auto_reload_cap_cents / 100);
       return d;
     } catch (e) {
       setError((e as Error).message);
@@ -270,12 +258,7 @@ export default function Account({
               {data?.isAdmin && (
                 <div className="account-notice"><ShieldCheck size={18} />Admin access · Free Reelform generations, all video features, and up to 3 simultaneous jobs. Higgsfield API charges still apply. No subscription or credit purchase needed.</div>
               )}
-              {data?.testMode && (
-                <div className="account-notice">
-                  Test payments are connected. This account cannot make live
-                  purchases yet.
-                </div>
-              )}
+              <p className="account-notice">Reelform is closing. Subscriptions, credit purchases and automatic refills are closed. Current subscriptions end after December 31, 2026 (Toronto time).</p>
               {a?.billing_hold && (
                 <div className="account-error">
                   Billing is under review. Contact support before creating more
@@ -378,105 +361,12 @@ export default function Account({
                             CURRENT SUBSCRIPTION
                           </span>
                           <h2>{data.isAdmin ? "Admin access" : plan?.name || "Free account"}</h2>
-                          <p>
-                            {plan
-                              ? `${plan.credits.toLocaleString()} credits released each month`
-                              : "Choose a subscription to unlock your first transformation."}
-                          </p>
                           <span className="status-pill">
                             {a.subscription_status === "none"
                               ? "No subscription"
                               : a.subscription_status}
                           </span>
                         </div>
-                        <div>
-                          {plan && (
-                            <strong>
-                              {money(
-                                a.cadence === "year"
-                                  ? plan.yearly
-                                  : plan.monthly,
-                              )}
-                              <small>
-                                {" "}
-                                / {a.cadence === "year" ? "year" : "month"}
-                              </small>
-                            </strong>
-                          )}
-                          <p>
-                            {a.paid_until
-                              ? `${a.cancel_at_period_end ? "Ends" : "Paid through"} ${date(a.paid_until)}`
-                              : "No payment method required to browse"}
-                          </p>
-                          <button
-                            className="account-secondary"
-                            disabled={!!busy || !plan}
-                            onClick={() =>
-                              action("portal", () =>
-                                call("/api/billing/portal", {}),
-                              )
-                            }
-                          >
-                            Manage subscription <ArrowUpRight size={16} />
-                          </button>
-                        </div>
-                      </section>
-                      {["active", "trialing", "past_due", "unpaid", "paused"].includes(a.subscription_status) && (
-                        <section className="account-card">
-                          <h2>
-                            {a.cancel_at_period_end
-                              ? "Subscription cancellation scheduled"
-                              : "Cancel subscription"}
-                          </h2>
-                          <p>
-                            {a.cancel_at_period_end
-                              ? "Your subscription will not renew. You can resume automatic renewal before it ends."
-                              : `Cancel automatic renewal.${a.paid_until && new Date(a.paid_until).getTime() > Date.now() ? ` Your paid access remains until ${date(a.paid_until)}.` : ""} Purchased credits remain available until their expiry. Auto-reload will turn off. Any scheduled plan change will be removed.`}
-                          </p>
-                          <button
-                            className="account-secondary"
-                            disabled={!!busy}
-                            onClick={() =>
-                              action("renewal", () =>
-                                call(
-                                  a.cancel_at_period_end
-                                    ? "/api/billing/resume-renewal"
-                                    : "/api/billing/cancel-renewal",
-                                  {},
-                                ),
-                              )
-                            }
-                          >
-                            {a.cancel_at_period_end
-                              ? "Resume automatic renewal"
-                              : "Cancel subscription"}
-                          </button>
-                        </section>
-                      )}
-                      <section className="account-card">
-                        <div className="card-heading">
-                          <h2>Payment method</h2>
-                          <ShieldCheck size={19} />
-                        </div>
-                        <p>
-                          {data.paymentMethod
-                            ? `${data.paymentMethod.brand.toUpperCase()} ending in ${data.paymentMethod.last4} · expires ${data.paymentMethod.month}/${data.paymentMethod.year}`
-                            : "No saved payment method yet."}
-                        </p>
-                        <p className="account-muted">
-                          Card details are securely managed by Stripe.
-                        </p>
-                        <button
-                          className="quiet-link"
-                          disabled={!plan || !!busy}
-                          onClick={() =>
-                            action("portal", () =>
-                              call("/api/billing/portal", {}),
-                            )
-                          }
-                        >
-                          Update payment details <ArrowUpRight size={15} />
-                        </button>
                       </section>
                       <section className="account-card">
                         <div className="card-heading">
@@ -536,36 +426,6 @@ export default function Account({
                           />
                         )}
                       </section>
-                      {data.pendingChange && (
-                        <section className="account-card">
-                          <h2>Your next plan</h2>
-                          <p>
-                            {data.pendingChange.name} ·{" "}
-                            {money(data.pendingChange.price)} /{" "}
-                            {data.pendingChange.cadence === "year"
-                              ? "year"
-                              : "month"}
-                            , starting {date(data.pendingChange.date)}.
-                          </p>
-                          <button
-                            className="quiet-link"
-                            disabled={!!busy}
-                            onClick={() =>
-                              action("cancel-change", () =>
-                                call("/api/billing/cancel-change", {}),
-                              )
-                            }
-                          >
-                            Cancel scheduled change
-                          </button>
-                        </section>
-                      )}
-                      <h2 className="account-subtitle">Find your next plan</h2>
-                      <PlanCards
-                        compact
-                        subscribed={a.subscription_status === "active"}
-                        renewDate={a.paid_until || undefined}
-                      />
                     </>
                   )}
                   {tab === "credits" && (
@@ -592,194 +452,6 @@ export default function Account({
                             {b.nextExpiry && <small>{b.nextExpiryCredits.toLocaleString()} credits expire</small>}
                           </span>
                         </div>
-                      </section>
-                      <div className="card-heading">
-                        <h2>A little more possibility.</h2>
-                        <span>For active subscribers</span>
-                      </div>
-                      <div className="pack-grid account-packs">
-                        {TOPUPS.map((p) => (
-                          <article className="pack-card" key={p.id}>
-                            <span>{p.name}</span>
-                            <strong>
-                              {p.credits.toLocaleString()}{" "}
-                              <small>credits</small>
-                            </strong>
-                            <p>{money(p.price)} · one-time purchase</p>
-                            <button
-                              className="account-secondary"
-                              disabled={
-                                !!busy || !paidSubscriptionReady(data) || a.billing_hold
-                              }
-                              onClick={() =>
-                                action(p.id, () =>
-                                  call("/api/billing/topup", {
-                                    pack: p.id,
-                                    requestId: crypto.randomUUID(),
-                                  }),
-                                )
-                              }
-                            >
-                              Buy credits <ArrowUpRight size={16} />
-                            </button>
-                          </article>
-                        ))}
-                      </div>
-                      <section className="custom-topup" aria-labelledby="custom-topup-title">
-                        <div className="custom-topup-heading">
-                          <div>
-                            <h3 id="custom-topup-title">Choose your own amount</h3>
-                            <p>Slide to find the right amount for your next idea.</p>
-                          </div>
-                          <output htmlFor="topup-credits">
-                            <strong>{topupCredits.toLocaleString("en-US")}</strong> credits
-                          </output>
-                        </div>
-                        <label className="sr-only" htmlFor="topup-credits">Credits to purchase</label>
-                        <input
-                          id="topup-credits"
-                          type="range"
-                          min={CUSTOM_TOPUP.min}
-                          max={CUSTOM_TOPUP.max}
-                          step={CUSTOM_TOPUP.step}
-                          value={topupCredits}
-                          aria-valuetext={`${topupCredits.toLocaleString("en-US")} credits for ${money(quoteTopupCredits(topupCredits) / 100)}`}
-                          aria-describedby="custom-topup-pricing"
-                          disabled={!!busy}
-                          onChange={(event) => setTopupCredits(Number(event.target.value))}
-                        />
-                        <div className="custom-topup-limits" aria-hidden="true">
-                          <span>{CUSTOM_TOPUP.min.toLocaleString("en-US")} credits</span>
-                          <span>{CUSTOM_TOPUP.max.toLocaleString("en-US")} credits</span>
-                        </div>
-                        <div className="custom-topup-footer">
-                          <div>
-                            <strong>{money(quoteTopupCredits(topupCredits) / 100)} <small>USD · one-time purchase</small></strong>
-                            <p id="custom-topup-pricing">Volume pricing matches our packs. Above 6,200 credits, the same best rate applies.</p>
-                          </div>
-                          <button
-                            className="account-primary"
-                            disabled={!!busy || !paidSubscriptionReady(data) || a.billing_hold}
-                            onClick={() => action("custom-topup", () => call("/api/billing/topup", {
-                              credits: topupCredits,
-                              requestId: crypto.randomUUID(),
-                            }))}
-                          >
-                            {busy === "custom-topup" ? "Opening checkout…" : `Buy ${topupCredits.toLocaleString("en-US")} credits`}
-                            <ArrowUpRight size={16} />
-                          </button>
-                        </div>
-                      </section>
-                      <p className="account-muted">
-                        Purchased and auto-reload credits expire 90 days after they become available.
-                        They remain usable until that date if you cancel your subscription.
-                      </p>
-                      <section className="account-card">
-                        <div className="card-heading">
-                          <div>
-                            <h2>Credits on autopilot.</h2>
-                            <p className="account-muted">
-                              You set the limits. We keep the ideas moving.
-                            </p>
-                          </div>
-                          <span className="status-pill">
-                            {a.auto_reload_enabled ? "Enabled" : "Off"}
-                          </span>
-                        </div>
-                        <form
-                          onSubmit={(e) => {
-                            e.preventDefault();
-                            action(
-                              "reload",
-                              () =>
-                                reloadEnabled
-                                  ? call("/api/billing/auto-reload", {
-                                      enabled: true,
-                                      pack,
-                                      threshold,
-                                      monthlyCap: cap,
-                                      consent,
-                                    })
-                                  : call(
-                                      "/api/account",
-                                      { action: "disable-reload" },
-                                      "PATCH",
-                                    ),
-                              "Auto-reload preferences saved.",
-                            );
-                          }}
-                        >
-                          <label className="toggle-row">
-                            <span>
-                              Enable auto-reload
-                              <small>
-                                Automatically charge your saved card when
-                                credits run low.
-                              </small>
-                            </span>
-                            <input
-                              type="checkbox"
-                              checked={reloadEnabled}
-                              onChange={(e) => {
-                                setReloadEnabled(e.target.checked);
-                                setConsent(false);
-                              }}
-                            />
-                          </label>
-                          <div className="settings-grid">
-                            <label>
-                              When credits fall below
-                              <input
-                                type="number"
-                                min={100}
-                                max={5000}
-                                value={threshold}
-                                onChange={(e) => setThreshold(+e.target.value)}
-                                disabled={!reloadEnabled}
-                              />
-                            </label>
-                            <label>
-                              Reload pack
-                              <AppSelect
-                                label="Reload pack"
-                                value={pack}
-                                onValueChange={setPack}
-                                disabled={!reloadEnabled}
-                                options={TOPUPS.map((p) => ({ value: p.id, label: `${p.credits.toLocaleString()} credits · ${money(p.price)}` }))}
-                              />
-                            </label>
-                            <label>
-                              Maximum monthly spend (USD)
-                              <input
-                                type="number"
-                                min={10}
-                                max={500}
-                                step={1}
-                                value={cap}
-                                onChange={(e) => setCap(+e.target.value)}
-                                disabled={!reloadEnabled}
-                              />
-                            </label>
-                          </div>
-                          {reloadEnabled && (
-                            <label className="check-row reload-consent">
-                              <input
-                                type="checkbox"
-                                checked={consent}
-                                onChange={(e) => setConsent(e.target.checked)}
-                                required
-                              />
-                              I authorize Reelform to charge{" "}
-                              {money(TOPUPS.find((p) => p.id === pack)!.price)}{" "}
-                              for each refill when my balance drops below{" "}
-                              {threshold} credits, up to {money(cap)} per
-                              calendar month (UTC). Refilled credits expire after 90 days. I can turn this off anytime.
-                            </label>
-                          )}
-                          <button className="account-primary" disabled={!!busy}>
-                            Save auto-reload settings <Check size={16} />
-                          </button>
-                        </form>
                       </section>
                       <section className="account-card">
                         <h2>Credit purchases</h2>

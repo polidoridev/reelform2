@@ -2,8 +2,8 @@ import type { AccountRow } from "./types";
 import type Stripe from "stripe";
 import { admin, checked } from "@/lib/supabase/server";
 import { ApiError } from "@/lib/http";
-import { stripe, stripeId, iso, billingEnabled } from "./stripe";
-import { TOPUPS, planByPrice } from "./pricing";
+import { stripe, stripeId, iso } from "./stripe";
+import { planByPrice } from "./pricing";
 export async function balances(userId: string) {
   // Use the same database clock as reservation and refill decisions.
   const { data } = await checked(
@@ -171,95 +171,6 @@ export async function fulfillPayment(pi: Stripe.PaymentIntent) {
     }),
   );
 }
-export async function maybeReload(account: AccountRow) {
-  if (
-    !billingEnabled() ||
-    !account.auto_reload_enabled ||
-    !account.stripe_subscription_id
-  )
-    return null;
-  const pack = TOPUPS.find((p) => p.id === account.auto_reload_pack);
-  if (!pack) return null;
-  // Re-check Stripe: stale webhook state must never authorize a charge.
-  const sub = await stripe().subscriptions.retrieve(
-    account.stripe_subscription_id,
-  );
-  if (sub.status !== "active" || sub.cancel_at_period_end) return null;
-  const customer = await stripe().customers.retrieve(
-    account.stripe_customer_id!,
-  );
-  if (customer.deleted) return null;
-  const method =
-    stripeId(sub.default_payment_method) ||
-    stripeId(customer.invoice_settings.default_payment_method);
-  if (!method) return null;
-  const { data: order } = await checked(
-    admin().rpc("rf_claim_reload", {
-      p_user: account.user_id,
-      p_pack: pack.id,
-      p_credits: pack.credits,
-      p_cents: pack.price * 100,
-    }),
-  );
-  if (!order) return null;
-  try {
-    const pi = await stripe().paymentIntents.create(
-      {
-        amount: order.amount_cents,
-        currency: "usd",
-        customer: account.stripe_customer_id!,
-        payment_method: method,
-        off_session: true,
-        confirm: true,
-        description: `Reelform auto-reload · ${pack.credits.toLocaleString()} credits`,
-        metadata: {
-          reelform_order_id: order.id,
-          reelform_user_id: account.user_id,
-        },
-      },
-      { idempotencyKey: `rf-reload:${order.id}` },
-    );
-    await checked(
-      admin()
-        .from("rf_orders")
-        .update({ payment_intent_id: pi.id })
-        .eq("id", order.id),
-    );
-    if (pi.status === "succeeded") await fulfillPayment(pi);
-    return pi.status;
-  } catch (error) {
-    const e = error as {
-      type?: string;
-      code?: string;
-      payment_intent?: Stripe.PaymentIntent;
-    };
-    if (e.type === "StripeCardError") {
-      const action = e.payment_intent?.status === "requires_action";
-      await checked(
-        admin()
-          .from("rf_orders")
-          .update({
-            status: action ? "requires_action" : "failed",
-            payment_intent_id: e.payment_intent?.id,
-            error: action
-              ? "Your bank needs payment confirmation. Use a manual top-up."
-              : "Your card could not be charged. Update your payment method.",
-          })
-          .eq("id", order.id),
-      );
-      await checked(
-        admin()
-          .from("rf_accounts")
-          .update({ auto_reload_enabled: false })
-          .eq("user_id", account.user_id),
-      );
-      return action ? "requires_action" : "failed";
-    }
-    // Unknown outcomes remain pending: never issue a second charge to guess.
-    throw error;
-  }
-}
-
 // The return URL is only a hint: retrieve the session and verify ownership and
 // payment server-side. Both webhook and return use the same idempotent grants.
 export async function reconcileCheckout(account: AccountRow, sessionId: string) {

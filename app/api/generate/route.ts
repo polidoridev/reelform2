@@ -9,7 +9,7 @@ import { z } from "zod";
 import { verify, provider, sign, isConfigured } from "@/lib/higgsfield";
 import { ApiError, readJson, errorResponse, noStore } from "@/lib/http";
 import { requireUser, accountFor, admin, checked, isReelformAdmin } from "@/lib/supabase/server";
-import { maybeReload, balances } from "@/lib/commerce/billing";
+import { balances } from "@/lib/commerce/billing";
 export const maxDuration = 300;
 const input = z.object({
   parentJobId: z.string().uuid().optional(),
@@ -188,13 +188,6 @@ export async function POST(request: Request) {
       id: job.id,
       exp: Date.now() + 30 * 86400000,
     });
-    if (quote.trial !== true && claimed && latest?.status === "queued" && account.auto_reload_enabled && !isReelformAdmin(user)) {
-      try {
-        await maybeReload(account);
-      } catch {
-        /* A pending order is reconciled by the maintenance worker. */
-      }
-    }
     return noStore({
       token,
       requestId: job.id,

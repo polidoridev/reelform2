@@ -7,6 +7,6 @@ export function creditNotice(balance: number | null, planId: string, isAdmin = f
   if (balance > Math.ceil(plan.credits * 0.1)) return null;
   return {
     title: balance === 0 ? "You’re out of credits" : "Your credits are running low",
-    detail: `${balance.toLocaleString("en-US")} credits remaining. Add credits or manage your plan to keep creating.`,
+    detail: `${balance.toLocaleString("en-US")} credits remaining. Credit purchases are closed.`,
   };
 }

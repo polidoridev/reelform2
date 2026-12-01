@@ -4,7 +4,6 @@ import { admin, checked } from "@/lib/supabase/server";
 import { stripe, billingEnabled } from "@/lib/commerce/stripe";
 import {
   fulfillPayment,
-  maybeReload,
   syncSubscription,
   fulfillInvoice,
 } from "@/lib/commerce/billing";
@@ -82,7 +81,6 @@ export async function POST(request: Request) {
           limit: 3,
         });
         for (const i of invoices.data) await fulfillInvoice(i);
-        await maybeReload(a);
         counts.accounts++;
       } catch {
         counts.errors++;
